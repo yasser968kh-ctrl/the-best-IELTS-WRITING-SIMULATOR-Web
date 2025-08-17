@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>IELTS Writing Simulator</title>
+<style>
+  :root {
+    --bg-light: #ffffff;
+    --bg-dark: #1a1a1a;
+    --bg-reading: #fdf6e3;
+    --text-light: #000000;
+    --text-dark: #ffffff;
+    --text-reading: #333333;
+    --blue: #3b82f6;
+    --green: #10b981;
+    --red: #ef4444;
+    --yellow: #facc15;
+    --gray: #e5e7eb;
+    --gray-dark: #d1d5db;
+  }
+  body { margin:0; font-family: Arial, sans-serif; }
+  .dark { background-color: var(--bg-dark); color: var(--text-dark); }
+  .light { background-color: var(--bg-light); color: var(--text-light); }
+  .reading { background-color: var(--bg-reading); color: var(--text-reading); }
+  header { display:flex; justify-content: space-between; align-items:center; padding:1rem; box-shadow:0 2px 4px rgba(0,0,0,0.1); border-bottom:1px solid #ccc; }
+  button { cursor:pointer; border:none; border-radius:0.25rem; padding:0.25rem 0.75rem; color:white; }
+  .blue { background-color: var(--blue); }
+  .green { background-color: var(--green); }
+  .red { background-color: var(--red); }
+  .yellow { background-color: var(--yellow); }
+  .container { display:flex; height:calc(100vh - 72px); overflow:hidden; }
+  .left { padding:1rem; border-right:1px solid #ccc; overflow:auto; width:50%; box-sizing:border-box; }
+  .right { flex:1; padding:1rem; display:flex; flex-direction:column; }
+  textarea { width:100%; border:1px solid #ccc; border-radius:0.25rem; padding:0.5rem; background:transparent; color:inherit; font-family:inherit; font-size:1rem; resize:none; }
+  .resizer { width:6px; cursor:col-resize; background-color: var(--gray); display:flex; align-items:center; justify-content:center; }
+  .resizer:hover { background-color: var(--gray-dark); }
+  img { max-width:100%; border-radius:0.25rem; border:1px solid #ccc; }
+  .word-count { text-align:right; font-weight:bold; }
+  .timer-options { margin-top:1rem; display:flex; gap:0.5rem; align-items:center; }
+  .timer-options input { width:60px; padding:0.25rem; }
+</style>
+</head>
+<body class="light">
+<header>
+  <h1>IELTS Writing Simulator</h1>
+  <div style="display:flex; gap:1rem; align-items:center;">
+    <button id="themeBtn" class="blue">Dark Mode</button>
+    <button id="modeBtn" class="green">Reading Mode</button>
+    <button id="fullscreenBtn" class="yellow">Full Screen</button>
+    <span id="timer">60</span>
+  </div>
+</header>
+
+<div class="container">
+  <div class="left" id="leftPanel">
+    <h2 id="taskTitle">WRITING TASK 2</h2>
+    <p>You should spend about 40 minutes on this task.</p>
+    <textarea id="questionText" rows="6"></textarea>
+    <div id="imageContainer"></div>
+    <input type="file" id="imageUpload" accept="image/*" style="margin-top:0.5rem;">
+    <button id="removeImage" class="red" style="margin-top:0.5rem;">Remove Image</button>
+
+    <div class="timer-options">
+      <label for="timeInput">Set Time Limit (minutes): </label>
+      <input type="number" id="timeInput" min="0" placeholder="No Limit">
+      <button id="setTime" class="blue">Set</button>
+    </div>
+    <p style="margin-top:1rem; font-weight:bold;">You should write at least 250 words for Task 2.</p>
+  </div>
+
+  <div class="resizer" id="resizer">↔</div>
+
+  <div class="right">
+    <textarea id="essayText" rows="10" placeholder="Type your essay here..."></textarea>
+    <div class="word-count" id="wordCount">Word Count: 0</div>
+  </div>
+</div>
+
+<script>
+  const themeBtn = document.getElementById('themeBtn');
+  const modeBtn = document.getElementById('modeBtn');
+  const fullscreenBtn = document.getElementById('fullscreenBtn');
+  const body = document.body;
+  const leftPanel = document.getElementById('leftPanel');
+  const resizer = document.getElementById('resizer');
+  const essayText = document.getElementById('essayText');
+  const wordCount = document.getElementById('wordCount');
+  const imageUpload = document.getElementById('imageUpload');
+  const imageContainer = document.getElementById('imageContainer');
+  const removeImage = document.getElementById('removeImage');
+  const timerEl = document.getElementById('timer');
+  const timeInput = document.getElementById('timeInput');
+  const setTime = document.getElementById('setTime');
+  const questionText = document.getElementById('questionText');
+  const taskTitle = document.getElementById('taskTitle');
+
+  let timerInterval;
+  let totalMinutes = 60;
+
+  function startTimer(minutes) {
+    clearInterval(timerInterval);
+    if (!minutes || minutes <= 0) {
+      timerEl.textContent = 'No Limit';
+      return;
+    }
+    totalMinutes = minutes;
+    timerEl.textContent = totalMinutes;
+    timerInterval = setInterval(() => {
+      totalMinutes--;
+      timerEl.textContent = totalMinutes;
+      if (totalMinutes <= 0) clearInterval(timerInterval);
+    }, 60000);
+  }
+
+  setTime.addEventListener('click', () => {
+    const val = parseInt(timeInput.value);
+    startTimer(val);
+  });
+
+  // Theme toggle
+  themeBtn.addEventListener('click', () => {
+    if (body.classList.contains('dark')) {
+      body.classList.remove('dark');
+      body.classList.add('light');
+      themeBtn.textContent = 'Dark Mode';
+    } else {
+      body.classList.remove('light', 'reading');
+      body.classList.add('dark');
+      themeBtn.textContent = 'Light Mode';
+    }
+  });
+
+  // Reading/Writing mode toggle
+  modeBtn.addEventListener('click', () => {
+    if (body.classList.contains('reading')) {
+      body.classList.remove('reading');
+      body.classList.add('light');
+      modeBtn.textContent = 'Reading Mode';
+    } else {
+      body.classList.remove('dark', 'light');
+      body.classList.add('reading');
+      modeBtn.textContent = 'Writing Mode';
+    }
+  });
+
+  // Fullscreen toggle
+  fullscreenBtn.addEventListener('click', () => {
+    if (!document.fullscreenElement) {
+      document.documentElement.requestFullscreen();
+    } else {
+      document.exitFullscreen();
+    }
+  });
+
+  // Resizer
+  resizer.addEventListener('mousedown', (e) => {
+    const startX = e.clientX;
+    const startWidth = leftPanel.offsetWidth;
+    function onMouseMove(e) {
+      const newWidth = startWidth + (e.clientX - startX);
+      const percent = (newWidth / leftPanel.parentElement.offsetWidth) * 100;
+      if (percent > 20 && percent < 80) leftPanel.style.width = percent + '%';
+    }
+    function onMouseUp() { window.removeEventListener('mousemove', onMouseMove); window.removeEventListener('mouseup', onMouseUp); }
+    window.addEventListener('mousemove', onMouseMove);
+    window.addEventListener('mouseup', onMouseUp);
+  });
+
+  // Word count
+  essayText.addEventListener('input', () => {
+    const words = essayText.value.trim().split(/\s+/).filter(Boolean).length;
+    wordCount.textContent = 'Word Count: ' + words;
+  });
+
+  // Image upload
+  imageUpload.addEventListener('change', (e) => {
+    const file = e.target.files[0];
+    if (file) {
+      const reader = new FileReader();
+      reader.onload = () => { imageContainer.innerHTML = '<img src="' + reader.result + '" alt="Uploaded">'; };
+      reader.readAsDataURL(file);
+    }
+  });
+
+  removeImage.addEventListener('click', () => { imageContainer.innerHTML = ''; imageUpload.value = ''; });
+</script>
+</body>
+</html>
